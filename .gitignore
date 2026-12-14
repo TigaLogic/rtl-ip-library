@@ -1,0 +1,87 @@
+# Vivado generated output and local projects
+.Xil/
+*.jou
+*.log
+*.str
+*.xpr
+*.cache/
+*.runs/
+*.gen/
+*.hw/
+*.sim/
+*.ip_user_files/
+webtalk*
+usage_statistics_webtalk.*
+
+# XSim and simulation databases / generated traces
+xsim.dir/
+.xsim/
+xsim_*.backup/
+*.wdb
+*.pb
+*.vcd
+*.fst
+*.vpd
+*.vdb/
+*.wlf
+*.ucdb
+*.saif
+
+# Generated FPGA programming and implementation artifacts
+*.bit
+*.bin
+*.mcs
+*.dcp
+*.ltx
+*.rpx
+
+# Build output
+build/
+dist/
+out/
+work/
+*.o
+*.obj
+*.so
+*.a
+*.exe
+
+# Python caches and local environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+.coverage
+htmlcov/
+
+# Editor and OS temporary files
+*.swp
+*.swo
+*~
+*.tmp
+*.bak
+.#*
+.idea/
+.DS_Store
+Thumbs.db
+
+# Private local configuration and credentials
+.env
+.env.*
+!.env.example
+.aws/
+.ssh/
+.codex/
+.secrets/
+secrets/
+credentials
+credentials.json
+*.pem
+*.key
+
+# Keep source, scripts, constraints, docs, and selected evidence trackable.
+# Do not ignore reports/ or blanket-ignore *.rpt, *.txt, *.pdf, *.png, or *.svg.
