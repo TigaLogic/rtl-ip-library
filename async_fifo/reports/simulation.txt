@@ -1,0 +1,43 @@
+Phase 1 — Lab 02: Asynchronous FIFO — actual simulation record
+Date: 2026-12-16 (America/New_York)
+Repository: /home/shane/Desktop/digital_ic/rtl-ip-library
+Environment: Ubuntu 22.04.5 LTS; local Vivado/XSim 2024.1.1 (2024.1 installation)
+Vivado settings: /home/shane/tool/Xilinx/Vivado/2024.1/settings64.sh
+Configuration: DATA_WIDTH=8, DEPTH=8; no parameter overrides
+Command (repository root): bash async_fifo/scripts/run_sim.sh
+Execution: local terminal
+Script exit status: 0
+Compile/elaboration/simulation: no ERROR, FATAL, or WARNING diagnostics in successful logs
+Simulation end: 13074250 ps (13074.25 ns), normal $finish
+
+Actual testbench output:
+[PASS] TC01: reset
+[PASS] TC02: basic write/read
+[PASS] TC03: full
+[PASS] TC05: overflow protection
+[PASS] TC04: empty
+[PASS] TC06: underflow protection
+[PASS] TC07: multiple pointer wraps
+[PASS] TC01 extension: coordinated reset with unread data
+[PASS] TC08: writer faster, accepted=46 blocked=50
+[PASS] TC09: reader faster, accepted=63 blocked=73
+[PASS] TC10: random traffic, writes=178 reads=178
+ALL ASYNC FIFO TESTS PASSED
+
+All TC01–TC10 markers individually verified (10 unique cases).
+TC01 extension is an additional reset-with-unread-data check.
+TC05 intentionally precedes TC04 to test overflow before draining.
+
+Successful original artifacts (preserved locally, ignored by Git):
+async_fifo/build/xsim/run.P8Wka6NR/xvlog.log (411 bytes)
+async_fifo/build/xsim/run.P8Wka6NR/xelab.log (696 bytes)
+async_fifo/build/xsim/run.P8Wka6NR/xsim.log (2836 bytes)
+async_fifo/build/xsim/run.P8Wka6NR/async_fifo.wdb (95140 bytes)
+async_fifo/build/xsim/run.P8Wka6NR/async_fifo.wcfg (8145 bytes)
+WCFG validation: nonempty, parsed successfully as XML.
+WDB validation: nonempty; DUT logging configured before run all.
+Raw successful logs also copied byte-for-byte into reports/xvlog.txt,
+reports/xelab.txt, and reports/xsim.txt for trackable verification evidence.
+
+Scope: default-configuration behavioral simulation only. Other parameter values,
+synthesis, physical CDC/timing checks, and FPGA validation not performed.

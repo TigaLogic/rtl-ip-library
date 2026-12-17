@@ -37,6 +37,8 @@ xsim_*.backup/
 
 # Build output
 build/
+# Lab 02 per-run XSim logs, snapshots, WDB, and generated WCFG
+/async_fifo/build/
 dist/
 out/
 work/

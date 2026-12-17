@@ -1,0 +1,64 @@
+#-----------------------------------------------------------
+# xsim v2024.1.1 (64-bit)
+# SW Build 5094488 on Fri Jun 14 08:57:50 MDT 2024
+# IP Build 5091682 on Fri Jun 14 16:55:04 MDT 2024
+# SharedData Build 5094118 on Fri Jun 14 01:09:43 MDT 2024
+# Start of session at: Wed Dec 16 23:37:10 2026
+# Process ID: 28134
+# Current directory: /home/shane/Desktop/digital_ic/rtl-ip-library/async_fifo/build/xsim/run.P8Wka6NR
+# Command line: xsim -log xsim.log -mode tcl -source {xsim.dir/async_fifo_sim/xsim_script.tcl}
+# Log file: /home/shane/Desktop/digital_ic/rtl-ip-library/async_fifo/build/xsim/run.P8Wka6NR/xsim.log
+# Journal file: /home/shane/Desktop/digital_ic/rtl-ip-library/async_fifo/build/xsim/run.P8Wka6NR/xsim.jou
+# Running On        :shane-Alienware-16X-Aurora-AC16251
+# Platform          :Ubuntu
+# Operating System  :Ubuntu 22.04.5 LTS
+# Processor Detail  :Intel(R) Core(TM) Ultra 9 275HX
+# CPU Frequency     :2693.452 MHz
+# CPU Physical cores:24
+# CPU Logical cores :24
+# Host memory       :33073 MB
+# Swap memory       :8192 MB
+# Total Virtual     :41266 MB
+# Available Virtual :28436 MB
+#-----------------------------------------------------------
+source xsim.dir/async_fifo_sim/xsim_script.tcl
+# xsim {async_fifo_sim} -wdb {async_fifo.wdb} -autoloadwcfg -tclbatch {/home/shane/Desktop/digital_ic/rtl-ip-library/async_fifo/scripts/wave.tcl} -onfinish stop -onerror quit
+Time resolution is 1 ps
+source /home/shane/Desktop/digital_ic/rtl-ip-library/async_fifo/scripts/wave.tcl
+## set dut /async_fifo_tb/dut
+## log_wave -r $dut
+## create_wave_config async_fifo
+## foreach {radix signals} {
+##     default  {wr_clk wr_rst_n wr_reset_n wr_rst_sync
+##               wr_en push full}
+##     hex      {wr_data}
+##     unsigned {wbin wbin_next}
+##     bin      {wgray wgray_next wq1_rgray wq2_rgray}
+##     default  {full_next rd_clk rd_rst_n rd_reset_n rd_rst_sync
+##               rd_en pop empty rd_valid}
+##     hex      {rd_data}
+##     unsigned {rbin rbin_next}
+##     bin      {rgray rgray_next rq1_wgray rq2_wgray}
+##     default  {empty_next}
+## } {
+##     foreach signal $signals {
+##         add_wave -radix $radix $dut/$signal
+##     }
+## }
+## save_wave_config async_fifo.wcfg
+## run all
+[PASS] TC01: reset
+[PASS] TC02: basic write/read
+[PASS] TC03: full
+[PASS] TC05: overflow protection
+[PASS] TC04: empty
+[PASS] TC06: underflow protection
+[PASS] TC07: multiple pointer wraps
+[PASS] TC01 extension: coordinated reset with unread data
+[PASS] TC08: writer faster, accepted=46 blocked=50
+[PASS] TC09: reader faster, accepted=63 blocked=73
+[PASS] TC10: random traffic, writes=178 reads=178
+ALL ASYNC FIFO TESTS PASSED
+$finish called at time : 13074250 ps : File "/home/shane/Desktop/digital_ic/rtl-ip-library/async_fifo/tb/async_fifo_tb.sv" Line 331
+## quit
+INFO: [Common 17-206] Exiting xsim at Wed Dec 16 23:37:13 2026...

@@ -1,71 +1,105 @@
-# 同步 FIFO
+# Synchronous FIFO
 
-[仓库首页](../README.zh-CN.md) · [English summary](#english-summary)
+[English](README.md) | [简体中文](README.zh-CN.md)
 
-| 实现 | 存储和读出 | XSim 2024.1.1 |
+[Repository home](../README.md)
+
+| Implementation | Storage and read behavior | XSim 2024.1.1 |
 |---|---|---|
-| [环形计数器 FIFO](#环形计数器-fifo) | 位宽可配置，默认 8 位、深度固定为 4，指针寻址，寄存器读出 | TC01–TC11 通过 |
-| [环形回绕位 FIFO](#环形回绕位-fifo) | 位宽可配置，默认 8 位、深度固定为 4，扩展指针判空满，寄存器读出 | 160 组指针、占用量和请求组合通过 |
-| [移位寄存器 FIFO](#移位寄存器-fifo) | 位宽和深度可配置，写入时移位，首字直通（FWFT） | D01–D12 和覆盖检查通过 |
+| [Counter-based circular FIFO](#counter-based-circular-fifo) | Configurable width, default 8 bits; fixed depth of 4; pointer addressing and registered read output | TC01–TC11 passed |
+| [Wrap-bit circular FIFO](#wrap-bit-circular-fifo) | Configurable width, default 8 bits; fixed depth of 4; extended pointers for full/empty detection and registered read output | 160 pointer, occupancy, and request combinations passed |
+| [Shift-register FIFO](#shift-register-fifo) | Configurable width and depth; shifts on writes; first-word fall-through (FWFT) | D01–D12 and coverage checks passed |
 
-## 环形计数器 FIFO
+## Counter-based circular FIFO
 
-`sync_fifo_circular_count` 在读请求被接受后更新 `dout`。空读和空闲时，`dout` 保持上次的值。复位清零读写指针、占用计数和 `dout`。`count` 是 3 位内部信号。[RTL 源码](rtl/sync_fifo_circular_count.sv)
+`sync_fifo_circular_count` updates `dout` after an accepted read request. During
+empty reads and idle cycles, `dout` holds its previous value. Reset clears the
+read/write pointers, occupancy count, and `dout`. The internal `count` signal is
+3 bits wide. [RTL source](rtl/sync_fifo_circular_count.sv)
 
-两个环形版的 `din`、`dout` 和存储条目都使用 `DATA_WIDTH` 位。该参数默认为 8，可在实例化时通过 `#(.DATA_WIDTH(16))` 指定其他正整数位宽。两版的深度均为 4。
+Both circular implementations use `DATA_WIDTH` bits for `din`, `dout`, and each
+storage entry. The parameter defaults to 8 and supports other positive integer
+widths, for example through `#(.DATA_WIDTH(16))`. Both have a fixed depth of 4.
 
 ```text
-din ──▶ mem[wr_ptr]    mem[rd_ptr] ──▶ dout 寄存器 ──▶ dout
-          写入时推进指针     读出时推进指针
+din ──▶ mem[wr_ptr]    mem[rd_ptr] ──▶ dout register ──▶ dout
+          advance on write    advance on read
                    count ──▶ full / empty
 ```
 
-两根 2 位指针分别从 0 到 3 回绕，每次接受操作只更新对应指针。空和满时都可能出现读写指针相等。
+The two 2-bit pointers wrap from 3 to 0. Each accepted operation updates only its
+corresponding pointer. The read and write pointers can be equal when either
+empty or full.
 
-| 满空方案 | 深度 4 时的判断 |
+| Full/empty scheme | Detection at depth 4 |
 |---|---|
-| 占用计数器 | 两根 2 位指针负责寻址，`count == 0` 判空，`count == 4` 判满。占用量也可以用于 `almost_full` 等阈值。 |
-| 扩展指针 | 给每根指针加 1 位记录回绕。3 位全相等判空，低 2 位相等且最高位不同判满。 |
+| Occupancy counter | Two 2-bit pointers address the memory; `count == 0` indicates empty and `count == 4` indicates full. Occupancy can also support thresholds such as `almost_full`. |
+| Extended pointers | An extra bit tracks address wraparound. Equality of all 3 bits indicates empty; equal lower 2 bits and different most significant bits indicate full. |
 
-## 环形回绕位 FIFO
+## Wrap-bit circular FIFO
 
-`sync_fifo_circular_wrap` 沿用计数器版的端口、`DATA_WIDTH` 参数和寄存器读出。每根指针的低 2 位用于访问 `mem[0:3]`，最高位记录地址回绕。接受读写时，对应的 3 位指针加 1，地址从 `3` 回到 `0` 时最高位翻转。`full` 和 `empty` 直接由指针比较得到。[RTL 源码](rtl/sync_fifo_circular_wrap.sv)
+`sync_fifo_circular_wrap` uses the same ports, `DATA_WIDTH` parameter, and
+registered read behavior as the counter-based implementation. Each pointer's
+lower 2 bits address `mem[0:3]`, while the most significant bit tracks address
+wraparound. An accepted write or read increments its corresponding 3-bit pointer
+by 1. When the address wraps from `3` to `0`, the most significant bit toggles.
+Pointer comparisons directly determine `full` and `empty`.
+[RTL source](rtl/sync_fifo_circular_wrap.sv)
 
-| 状态 | `wr_ptr` | `rd_ptr` | 判断 |
+| State | `wr_ptr` | `rd_ptr` | Interpretation |
 |---|---|---|---|
-| 复位后 | `000` | `000` | 指针全相等，空 |
-| 写入 4 项后 | `100` | `000` | 地址相等，回绕位不同，满 |
-| 读出 4 项后 | `100` | `100` | 指针全相等，空 |
+| After reset | `000` | `000` | All pointer bits equal: empty |
+| After writing 4 entries | `100` | `000` | Addresses equal, wrap bits different: full |
+| After reading all 4 entries | `100` | `100` | All pointer bits equal: empty |
 
-回绕位版适合只需满空标志的场合。需要直接读取占用量或生成占用阈值时，计数器版更方便。这里依靠二进制自然溢出回绕，适用于深度为二次幂的环形缓冲区。
+The wrap-bit implementation suits applications that only need full/empty flags.
+The counter-based implementation is more convenient when occupancy or occupancy
+thresholds are needed. Natural binary overflow provides wraparound here, which
+applies to circular buffers with power-of-two depths.
 
-## 移位寄存器 FIFO
+## Shift-register FIFO
 
-`sync_fifo_shift` 的 `DATA_WIDTH` 和 `DEPTH` 默认分别为 8 和 4。两者须为正整数，`DEPTH + 1` 须能用 `integer` 表示。支持深度 1 和非二次幂深度。`wr_data` 和 `rd_data` 各为 `DATA_WIDTH` 位，`count` 输出为 `$clog2(DEPTH + 1)` 位。Vivado XSim 结果对应默认配置。[RTL 源码](rtl/sync_fifo_shift.sv)
+`sync_fifo_shift` defaults to `DATA_WIDTH = 8` and `DEPTH = 4`. Both parameters
+must be positive integers, and `DEPTH + 1` must fit in an `integer`. Depth 1 and
+non-power-of-two depths are supported. `wr_data` and `rd_data` are each
+`DATA_WIDTH` bits wide. The `count` output is `$clog2(DEPTH + 1)` bits wide.
+The Vivado XSim results apply to the default configuration.
+[RTL source](rtl/sync_fifo_shift.sv)
 
-每次接受写入，新数据放进 `mem[0]`，旧数据向高索引移位。仅接受读请求时，只减少 `count`。有效数据占据 `mem[0]` 到 `mem[count-1]`，所以 `count` 同时用于选择队首和判满空。
+Each accepted write places the new entry in `mem[0]` and shifts older entries
+toward higher indices. When only a read is accepted, only `count` decreases.
+Valid entries occupy `mem[0]` through `mem[count-1]`, so `count` selects the head
+entry as well as determining full and empty.
 
 ```text
-wr_data ──▶ mem[0] ──▶ mem[1] ──▶ …    写入时移位
-count ──▶ 队首选择 mem[count-1] ──▶ rd_data
-count ──▶ full / empty             空时 rd_data 为 0
+wr_data ──▶ mem[0] ──▶ mem[1] ──▶ …    shift on write
+count ──▶ head selection mem[count-1] ──▶ rd_data
+count ──▶ full / empty             rd_data is 0 when empty
 ```
 
-`count == DEPTH` 判满，`count == 0` 判空。非空时 `rd_data` 已呈现最旧数据，接收端在读请求被接受的上升沿消费该值。复位清零 `count`，空状态由组合逻辑将 `rd_data` 置零。
+`count == DEPTH` indicates full and `count == 0` indicates empty. When nonempty,
+`rd_data` already presents the oldest entry, which the receiver consumes at the
+rising edge that accepts a read request. Reset clears `count`; combinational
+logic drives `rd_data` to zero when empty.
 
-## 共用控制规则
+## Common control rules
 
-三个实现都在 `clk` 上升沿操作。`rst` 同步高有效，优先于 `wr_en` 和 `rd_en`。复位清除队列状态，存储阵列可保留旧值。正常工作时，使用时钟沿之前的 `full` 和 `empty` 分别判断能否接受写入和读取。
+All three implementations operate on the rising edge of `clk`. `rst` is
+synchronous, active high, and takes priority over `wr_en` and `rd_en`. Reset
+clears the queue state; the memory array may retain old values. During normal
+operation, write and read acceptance depend on the pre-edge `full` and `empty`
+flags, respectively.
 
-| 同时发送读写请求时的沿前状态 | 接受的操作 | 占用量变化 |
+| Pre-edge state with simultaneous read/write requests | Accepted operations | Occupancy change |
 |---|---|---:|
-| 空 | 只写 | +1 |
-| 部分占用 | 读和写 | 0 |
-| 满 | 只读 | −1 |
+| Empty | Write only | +1 |
+| Partially occupied | Read and write | 0 |
+| Full | Read only | −1 |
 
 ## Vivado XSim
 
-使用 Vivado 2024.1。在仓库根目录执行，先把示例路径换成实际安装路径。
+Use Vivado 2024.1. Run from the repository root after replacing the example
+installation path with your actual path.
 
 ```bash
 source /path/to/Vivado/2024.1/settings64.sh
@@ -74,7 +108,9 @@ source /path/to/Vivado/2024.1/settings64.sh
 ./sync_fifo/scripts/shift_run_sim.sh --wave
 ```
 
-省略 `--wave` 可单独运行自检。生成的波形数据库、查看配置和日志位于 `sync_fifo/build/`。从仓库根目录可分别打开各版波形。
+Omit `--wave` to run only the self-checking simulation. Generated waveform
+databases, view configurations, and logs are stored under `sync_fifo/build/`.
+Open each implementation's waveforms from the repository root:
 
 ```bash
 (cd sync_fifo/build/circular_count/sim && xsim fifo_sim.wdb -gui -view fifo_sim.wcfg)
@@ -82,40 +118,39 @@ source /path/to/Vivado/2024.1/settings64.sh
 (cd sync_fifo/build/shift/xsim && xsim fifo_shift_sim.wdb -gui -view fifo_shift_sim.wcfg)
 ```
 
-## 验证与波形
+## Verification and waveforms
 
-| 实现 | 检查策略和通过标准 |
+| Implementation | Verification strategy and pass criteria |
 |---|---|
-| 环形计数器 FIFO | 检查复位优先级、基本读写、满写和空读、指针回绕，以及三种占用状态下的同时读写。TC01–TC11 均通过且打印 `ALL TESTS PASSED`。[自检测试平台](tb/sync_fifo_circular_count_tb.sv#L87) |
-| 环形回绕位 FIFO | 用 1、8、16 和 32 位配置与计数器版逐拍比较 `full`、`empty` 和 `dout`。每种位宽都覆盖 8 个读指针值、5 个占用量和 4 种请求组合，并检查指针更新、复位优先级和最高位读回。[自检测试平台](tb/sync_fifo_circular_wrap_tb.sv) |
-| 移位寄存器 FIFO | 使用独立队列检查时钟沿前后的队首、计数和标志，覆盖 FWFT、不同占用状态下的复位、满写和空读、连续读写及数据模式。D01–D12 和覆盖检查均通过，覆盖默认配置的每个占用状态和全部读写请求组合。[自检测试平台](tb/sync_fifo_shift_tb.sv#L49) |
+| Counter-based circular FIFO | Checks reset priority, basic reads/writes, full writes and empty reads, pointer wraparound, and simultaneous requests in all three occupancy states. TC01–TC11 passed and printed `ALL TESTS PASSED`. [Self-checking testbench](tb/sync_fifo_circular_count_tb.sv#L87) |
+| Wrap-bit circular FIFO | Compares `full`, `empty`, and `dout` cycle by cycle against the counter-based implementation at widths of 1, 8, 16, and 32 bits. Each width covers 8 read-pointer values, 5 occupancy levels, and 4 request combinations, with checks of pointer updates, reset priority, and most significant data-bit readback. [Self-checking testbench](tb/sync_fifo_circular_wrap_tb.sv) |
+| Shift-register FIFO | Uses an independent queue to check the head entry, count, and flags before and after clock edges. Covers FWFT, reset at different occupancy levels, full writes and empty reads, consecutive transfers, and data patterns. D01–D12 and coverage checks passed, covering every occupancy level and all read/write request combinations in the default configuration. [Self-checking testbench](tb/sync_fifo_shift_tb.sv#L49) |
 
-### 环形 FIFO 波形
+### Counter-based FIFO waveform
 
-写满后拒绝第 5 次写入，再按序读出 `1、2、3、4`。空时发起读请求，`dout` 保持 `4`。
+After filling the FIFO, the fifth write is rejected. Entries `1, 2, 3, 4` are
+then read in order. An empty read leaves `dout` holding `4`.
 
-![Vivado XSim 环形 FIFO 波形](reports/circular_count/waveforms/simulation.png)
+![Vivado XSim counter-based FIFO waveform](reports/circular_count/waveforms/simulation.png)
 
-### 回绕位 FIFO 波形
+### Wrap-bit FIFO waveform
 
-首次写满时，`wr_ptr` 从 `011` 变为 `100`，`wr_addr` 回到 `0`，`full` 拉高。读出第 4 项后，`rd_ptr` 也变为 `100`，两根指针相等，`empty` 拉高。
+On the first fill, `wr_ptr` changes from `011` to `100`, `wr_addr` wraps to `0`,
+and `full` asserts. After the fourth entry is read, `rd_ptr` also becomes `100`;
+the pointers match and `empty` asserts.
 
-![Vivado XSim 回绕位 FIFO 波形](reports/circular_wrap/waveforms/simulation.png)
+![Vivado XSim wrap-bit FIFO waveform](reports/circular_wrap/waveforms/simulation.png)
 
-### 移位 FIFO 波形
+### Shift FIFO waveform
 
-在 `rd_en` 拉高前，`rd_data` 已显示首字 `1`。FIFO 写满后拒绝写入 `5`，随后按序读出 `1、2、3、4`。完整的定向仿真检查了 501 个上升沿。
+Before `rd_en` asserts, `rd_data` already presents the first entry, `1`. The full
+FIFO rejects a write of `5`, then reads out `1, 2, 3, 4` in order. The complete
+directed simulation checked 501 rising edges.
 
-![Vivado XSim 移位 FIFO 波形](reports/shift/waveforms/simulation.png)
+![Vivado XSim shift FIFO waveform](reports/shift/waveforms/simulation.png)
 
-## 参考代码
+## Reference code
 
-- 对照读写指针回绕和占用计数。[Nandland Register-Based FIFO](https://nandland.com/register-based-fifo/) · [NyuziProcessor 同步 FIFO](https://github.com/jbush001/NyuziProcessor/blob/master/hardware/core/sync_fifo.sv#L91-L133)
-- 对照扩展指针的回绕位和空满比较。[OpenTitan 同步 FIFO 指针](https://github.com/lowRISC/opentitan/blob/master/hw/ip/prim/rtl/prim_fifo_sync_cnt.sv#L34-L58)
-- 对照不同深度的指针回绕、同拍读写及读出路径。[PULP Common Cells FIFO](https://github.com/pulp-platform/common_cells/blob/master/src/cc_fifo.sv) · [ZipCPU 同步 FIFO](https://github.com/ZipCPU/wb2axip/blob/master/rtl/sfifo.v)
-
-## English summary
-
-The two circular FIFOs store four words with a configurable data width that defaults to 8 bits. Both use registered read outputs. One derives the flags from an occupancy counter and the other compares pointers extended with a wrap bit. The shift FIFO has configurable width and depth and presents the oldest word before a read request (FWFT). All three passed their behavioral tests in Vivado XSim 2024.1.1.
-
-[Run XSim](#vivado-xsim) · [Counter-based waveform](#环形-fifo-波形) · [Wrap-bit waveform](#回绕位-fifo-波形) · [Shift FIFO waveform](#移位-fifo-波形)
+- Pointer wraparound and occupancy counting: [Nandland Register-Based FIFO](https://nandland.com/register-based-fifo/) · [NyuziProcessor synchronous FIFO](https://github.com/jbush001/NyuziProcessor/blob/master/hardware/core/sync_fifo.sv#L91-L133)
+- Extended wrap bits and full/empty comparisons: [OpenTitan synchronous FIFO pointers](https://github.com/lowRISC/opentitan/blob/master/hw/ip/prim/rtl/prim_fifo_sync_cnt.sv#L34-L58)
+- Pointer wraparound at different depths, simultaneous reads/writes, and read paths: [PULP Common Cells FIFO](https://github.com/pulp-platform/common_cells/blob/master/src/cc_fifo.sv) · [ZipCPU synchronous FIFO](https://github.com/ZipCPU/wb2axip/blob/master/rtl/sfifo.v)

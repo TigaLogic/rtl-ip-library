@@ -29,9 +29,10 @@
 
 | IP 核 | 类别 | RTL | 行为验证 | FPGA |
 |-------|------|-----|----------|------|
-| [Lab 01：循环指针同步 FIFO](sync_fifo/README.md#环形计数器-fifo) | FIFO | 已实现 | XSim 2024.1.1，TC01–TC11 通过 | 暂缓 |
-| [环形回绕位 FIFO](sync_fifo/README.md#环形回绕位-fifo) | FIFO | 已实现 | XSim 2024.1.1，160 组指针、占用量和请求组合通过 | 暂缓 |
-| [移位寄存器同步 FIFO](sync_fifo/README.md#移位寄存器-fifo) | FIFO | 已实现 | XSim 2024.1.1，D01–D12 通过 | 暂缓 |
+| [Lab 01：循环指针同步 FIFO](sync_fifo/README.zh-CN.md#环形计数器-fifo) | FIFO | 已实现 | XSim 2024.1.1，TC01–TC11 通过 | 暂缓 |
+| [环形回绕位 FIFO](sync_fifo/README.zh-CN.md#环形回绕位-fifo) | FIFO | 已实现 | XSim 2024.1.1，160 组指针、占用量和请求组合通过 | 暂缓 |
+| [移位寄存器同步 FIFO](sync_fifo/README.zh-CN.md#移位寄存器-fifo) | FIFO | 已实现 | XSim 2024.1.1，D01–D12 通过 | 暂缓 |
+| [Lab 02：异步 FIFO](async_fifo/README.zh-CN.md) | FIFO | 已实现 | XSim 2024.1.1，8 位、深度 8，TC01–TC10 通过 | 暂缓 |
 
 ## 开发流程
 
@@ -55,53 +56,86 @@
 
 ## 开发环境
 
-| 项目 | 计划使用的环境 |
+| 项目 | 环境或状态 |
 |------|----------------|
 | 操作系统 | Ubuntu 22.04 LTS |
 | 硬件描述语言 | SystemVerilog / Verilog |
-| Vivado 行为仿真和波形 | Vivado 2024.1 和 XSim，覆盖三种 FIFO 的默认测试 |
+| Vivado 行为仿真和波形 | Vivado 2024.1，实际验证版本为 XSim 2024.1.1 |
 | FPGA 验证 | 暂缓 |
-| 参考模型语言 | Python 和 C++ |
+| 参考模型语言规划 | Python 和 C++ |
 | 文档语言 | 简体中文和英文 |
 
-三种 FIFO 的规格、架构、验证结果和波形统一记录在同步 FIFO 的 README 中。[Vivado XSim 仿真说明](sync_fifo/README.md#vivado-xsim)
+三种同步 FIFO 的规格、架构、验证结果和波形记录在[同步 FIFO README](sync_fifo/README.zh-CN.md#vivado-xsim) 中。
+[异步 FIFO README](async_fifo/README.zh-CN.md) 记录 Lab 02 的独立时钟域、运行方式和仿真证据。
+
+## 运行行为仿真
+
+在仓库根目录执行。先将 Vivado 路径替换为本机安装路径，并加载环境：
+
+```bash
+source /path/to/Vivado/2024.1/settings64.sh
+
+bash sync_fifo/scripts/circular_count_run_sim.sh
+bash sync_fifo/scripts/circular_wrap_run_sim.sh
+bash sync_fifo/scripts/shift_run_sim.sh
+bash async_fifo/scripts/run_sim.sh
+```
+
+同步 FIFO 脚本添加 `--wave` 可保存波形；异步 FIFO 脚本默认保存 WDB 和 WCFG，
+并打印日志路径及波形打开命令。生成产物位于各 IP 的 `build/` 下，不纳入版本控制。
+精选验证证据保存在各 IP 的 `reports/` 中。
 
 ## 仓库组织
 
-同类实现归入一个 IP 目录。[同步 FIFO 系列](sync_fifo/README.md)共用 `rtl/`
+同类实现归入一个 IP 目录。[同步 FIFO 系列](sync_fifo/README.zh-CN.md)共用 `rtl/`
 和 `tb/`。脚本名称标明实现，波形截图和生成产物按实现分开存放。
+
+Lab 02 独立放在 `async_fifo/`，包含 `rtl/`、`tb/`、`scripts/` 和 `reports/`。
+实际运行日志和波形保存在被 Git 忽略的 `async_fifo/build/` 下。
 
 ```text
 rtl-ip-library/
 ├── README.md
 ├── README.zh-CN.md
+├── AGENTS.md
 ├── .gitignore
-└── sync_fifo/
+├── sync_fifo/
+│   ├── README.md
+│   ├── README.zh-CN.md
+│   ├── rtl/
+│   │   ├── sync_fifo_shift.sv
+│   │   ├── sync_fifo_circular_wrap.sv
+│   │   └── sync_fifo_circular_count.sv
+│   ├── tb/
+│   │   ├── sync_fifo_shift_tb.sv
+│   │   ├── sync_fifo_circular_wrap_tb.sv
+│   │   └── sync_fifo_circular_count_tb.sv
+│   ├── scripts/
+│   │   ├── shift_run_sim.sh
+│   │   ├── shift_wave.tcl
+│   │   ├── circular_wrap_run_sim.sh
+│   │   ├── circular_wrap_wave.tcl
+│   │   ├── circular_count_run_sim.sh
+│   │   └── circular_count_wave.tcl
+│   └── reports/
+│       ├── shift/
+│       ├── circular_wrap/
+│       └── circular_count/
+└── async_fifo/
     ├── README.md
-    ├── rtl/
-    │   ├── sync_fifo_shift.sv
-    │   ├── sync_fifo_circular_wrap.sv
-    │   └── sync_fifo_circular_count.sv
-    ├── tb/
-    │   ├── sync_fifo_shift_tb.sv
-    │   ├── sync_fifo_circular_wrap_tb.sv
-    │   └── sync_fifo_circular_count_tb.sv
+    ├── README.zh-CN.md
+    ├── rtl/async_fifo.sv
+    ├── tb/async_fifo_tb.sv
     ├── scripts/
-    │   ├── shift_run_sim.sh
-    │   ├── shift_wave.tcl
-    │   ├── circular_wrap_run_sim.sh
-    │   ├── circular_wrap_wave.tcl
-    │   ├── circular_count_run_sim.sh
-    │   └── circular_count_wave.tcl
+    │   ├── run_sim.sh
+    │   └── wave.tcl
     └── reports/
-        ├── shift/
-        ├── circular_wrap/
-        └── circular_count/
 ```
 
 后续 IP 核沿用这一结构。仅在需要时添加形式验证、断言、FPGA 集成或基准测试目录。
-避免不必要的依赖和嵌套 Git 仓库。上级 `digital_ic/` 目录是用于容纳独立仓库的
-本地工作区，不应将其初始化为 Git 仓库。
+避免不必要的依赖和嵌套 Git 仓库。
+
+仓库协作与验证约定见 [AGENTS.md](AGENTS.md)。
 
 源代码、模型、Tcl/Python 脚本、XDC 约束、文档，以及精选的波形截图和
 综合／时序报告应纳入版本控制。忽略生成的构建与工具输出、缓存和私有配置。
@@ -111,11 +145,11 @@ rtl-ip-library/
 ## 当前开发状态
 
 Lab 01 的循环指针 FIFO 深度为 4，默认 8 位配置已在 Vivado XSim 2024.1.1 通过 TC01–TC11。
-在仓库根目录运行 `./sync_fifo/scripts/circular_count_run_sim.sh` 可复现行为仿真。
+环形回绕位 FIFO 与计数器版对照的 160 组指针、占用量和请求组合全部通过；
+移位寄存器 FIFO 的默认配置已通过 D01–D12。
 
-环形回绕位 FIFO 与计数器版对照，160 组读指针、占用量和请求组合全部通过。在仓库根目录运行 `./sync_fifo/scripts/circular_wrap_run_sim.sh` 可复现。
-
-移位寄存器 FIFO 的默认配置已在 Vivado XSim 2024.1.1 通过 D01–D12。
-在仓库根目录运行 `./sync_fifo/scripts/shift_run_sim.sh` 可复现行为仿真。
+Lab 02 异步 FIFO 默认 8 位、深度 8 配置已通过 TC01–TC10，以及带未读数据的协调复位检查。
+随机测试完成 178 次写入和 178 次读取，日志和波形路径见[实际验证记录](async_fifo/reports/simulation.txt)。
+目前完成的是默认配置的行为仿真，尚未执行综合、CDC/时序约束分析或 FPGA 验证。
 
 当前尚未添加许可证。
