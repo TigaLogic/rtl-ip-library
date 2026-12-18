@@ -78,6 +78,7 @@ Thumbs.db
 .aws/
 .ssh/
 .codex/
+/AGENTS.md
 .secrets/
 secrets/
 credentials
